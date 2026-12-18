@@ -143,7 +143,7 @@ func TestFederationVideoBothDirections(t *testing.T) {
 	}
 }
 
-// WebTAK plays the server's streams through the web port like with OTS: /hls/<path>/index.m3u8?jwt=…
+// TAKweb plays the server's streams through the web port like with OTS: /hls/<path>/index.m3u8?jwt=…
 func TestHLSThroughWebPort(t *testing.T) {
 	needVideo(t)
 	srv := startVideoServer(t, "Alpha")
@@ -153,7 +153,7 @@ func TestHLSThroughWebPort(t *testing.T) {
 	srv.store.Update(func(s *State) { s.Config.VideoReadAuth = true })
 	tok := ""
 	srv.store.Update(func(s *State) { u := findUser(s, "pilot"); u.APIToken = "tok-pilot"; tok = u.APIToken })
-	hc := httpClient() // follows redirects (MediaMTX cookie check), without cookies like WebTAK's server
+	hc := httpClient() // follows redirects (MediaMTX cookie check), without cookies like TAKweb's server
 	get := func(u string) (int, string) {
 		r, err := hc.Get(u)
 		if err != nil {

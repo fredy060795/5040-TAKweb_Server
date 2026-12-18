@@ -1,6 +1,6 @@
 package main
 
-// Interfaces the WebTAK app (port 5036) uses on its TAK server, checked with the same requests.
+// Interfaces the TAKweb app (port 5036) uses on its TAK server, checked with the same requests.
 
 import (
 	"bytes"
@@ -63,7 +63,7 @@ func forgeStyleCSR(t *testing.T, cn string, key *rsa.PrivateKey) []byte {
 	return der
 }
 
-func TestWebTAKClientInterfaces(t *testing.T) {
+func TestTAKwebClientInterfaces(t *testing.T) {
 	srv := startServer(t, "Alpha")
 	srv.CreateUser("alpha_10", "Alpha-pass-1", false, nil)
 	hc := httpClient()
@@ -83,7 +83,7 @@ func TestWebTAKClientInterfaces(t *testing.T) {
 	// node-forge style request with "_" in a PrintableString
 	key, _ := rsa.GenerateKey(rand.Reader, 2048)
 	body := base64.StdEncoding.EncodeToString(forgeStyleCSR(t, "alpha_10", key))
-	req, _ = http.NewRequest("POST", enroll+"/Marti/api/tls/signClient/v2?clientUid=WEBTAK-1&version=WebTAK", strings.NewReader(body))
+	req, _ = http.NewRequest("POST", enroll+"/Marti/api/tls/signClient/v2?clientUid=TAKWEB-1&version=TAKweb", strings.NewReader(body))
 	req.SetBasicAuth("alpha_10", "Alpha-pass-1")
 	req.Header.Set("Accept", "application/json")
 	resp, err := hc.Do(req)
@@ -110,27 +110,27 @@ func TestWebTAKClientInterfaces(t *testing.T) {
 
 	// device profile after enrollment (ATAK path) with a stored preference
 	srv.store.Update(func(s *State) {
-		s.Profiles = append(s.Profiles, &Profile{ID: 1, EUDUID: "WEBTAK-1", Key: "locationCallsign", Value: "ALPHA-10", Enrollment: true, Active: true})
+		s.Profiles = append(s.Profiles, &Profile{ID: 1, EUDUID: "TAKWEB-1", Key: "locationCallsign", Value: "ALPHA-10", Enrollment: true, Active: true})
 	})
-	req, _ = http.NewRequest("GET", enroll+"/Marti/api/tls/profile/enrollment?clientUid=WEBTAK-1", nil)
+	req, _ = http.NewRequest("GET", enroll+"/Marti/api/tls/profile/enrollment?clientUid=TAKWEB-1", nil)
 	req.SetBasicAuth("alpha_10", "Alpha-pass-1")
 	if r, _ := hc.Do(req); r.StatusCode != 200 || r.Header.Get("Content-Type") != "application/zip" {
 		t.Fatalf("enrollment profile: %d %s", r.StatusCode, r.Header.Get("Content-Type"))
 	}
 
 	// Data Sync mission: create, subscribe, mission CoT, read back, files, changes
-	if code, b := call("PUT", "/Marti/api/missions/OP-1?creatorUid=WEBTAK-1&description=test&tool=public", nil); code != 201 {
+	if code, b := call("PUT", "/Marti/api/missions/OP-1?creatorUid=TAKWEB-1&description=test&tool=public", nil); code != 201 {
 		t.Fatalf("create mission: %d %s", code, b)
 	}
 	if code, b := call("GET", "/Marti/api/missions?passwordProtected=true&defaultRole=true&tool=public", nil); code != 200 || !strings.Contains(b, `"name":"OP-1"`) {
 		t.Fatalf("list: %s", b)
 	}
-	code, b := call("PUT", "/Marti/api/missions/OP-1/subscription?uid=WEBTAK-1", nil)
+	code, b := call("PUT", "/Marti/api/missions/OP-1/subscription?uid=TAKWEB-1", nil)
 	if code != 201 || !strings.Contains(b, `"token"`) {
 		t.Fatalf("subscribe: %d %s", code, b)
 	}
 	sub := dialTCP(t, srv.ports.TCP)
-	sub.send(sa("WEBTAK-1", "ALPHA-10")) // the subscriber is online
+	sub.send(sa("TAKWEB-1", "ALPHA-10")) // the subscriber is online
 	other := dialTCP(t, srv.ports.TCP)
 	other.send(sa("uid-other", "OTHER"))
 	time.Sleep(200 * time.Millisecond)
@@ -141,7 +141,7 @@ func TestWebTAKClientInterfaces(t *testing.T) {
 		t.Fatalf("mission cot: %s", b)
 	}
 	pk, _ := srv.packages.Save(strings.NewReader("kml"), Package{Name: "area.kml"}, "")
-	if code, b := call("PUT", "/Marti/api/missions/OP-1/contents?creatorUid=WEBTAK-1", bytes.NewReader([]byte(`{"hashes":["`+pk.Hash+`"]}`))); code != 200 || !strings.Contains(b, "area.kml") {
+	if code, b := call("PUT", "/Marti/api/missions/OP-1/contents?creatorUid=TAKWEB-1", bytes.NewReader([]byte(`{"hashes":["`+pk.Hash+`"]}`))); code != 200 || !strings.Contains(b, "area.kml") {
 		t.Fatalf("contents: %s", b)
 	}
 	if code, b := call("GET", "/Marti/api/missions/OP-1?changes=false&logs=false", nil); code != 200 || !strings.Contains(b, `"data":"marker-1"`) || !strings.Contains(b, pk.Hash) {
@@ -150,15 +150,15 @@ func TestWebTAKClientInterfaces(t *testing.T) {
 	if code, b := call("GET", "/Marti/api/missions/OP-1/changes", nil); code != 200 || strings.Count(b, `"ADD_CONTENT"`) != 2 {
 		t.Fatalf("changes: %s", b)
 	}
-	if code, _ := call("DELETE", "/Marti/api/missions/OP-1/subscription?uid=WEBTAK-1", nil); code != 200 {
+	if code, _ := call("DELETE", "/Marti/api/missions/OP-1/subscription?uid=TAKWEB-1", nil); code != 200 {
 		t.Fatal("unsubscribe")
 	}
 	// password protected mission
-	call("PUT", "/Marti/api/missions/SECRET?creatorUid=WEBTAK-1&password=pw123", nil)
-	if code, _ := call("PUT", "/Marti/api/missions/SECRET/subscription?uid=WEBTAK-1", nil); code != 401 {
+	call("PUT", "/Marti/api/missions/SECRET?creatorUid=TAKWEB-1&password=pw123", nil)
+	if code, _ := call("PUT", "/Marti/api/missions/SECRET/subscription?uid=TAKWEB-1", nil); code != 401 {
 		t.Fatalf("subscribed without password: %d", code)
 	}
-	if code, _ := call("PUT", "/Marti/api/missions/SECRET/subscription?uid=WEBTAK-1&password=pw123", nil); code != 201 {
+	if code, _ := call("PUT", "/Marti/api/missions/SECRET/subscription?uid=TAKWEB-1&password=pw123", nil); code != 201 {
 		t.Fatal("subscribe with password")
 	}
 

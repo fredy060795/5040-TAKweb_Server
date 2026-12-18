@@ -1,4 +1,4 @@
-module github.com/fredy060795/5040-WebTAK_Server
+module github.com/fredy060795/5040-TAKweb_Server
 
 go 1.24
 

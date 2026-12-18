@@ -243,7 +243,7 @@ func (h *Hub) sendLatestTo(c *Client) {
 	}
 }
 
-// fedSource: a federated WebTAK Server or a bridged TAK server.
+// fedSource: a federated TAKweb Server or a bridged TAK server.
 type fedSource interface {
 	sourceID() string
 	localGroups() []string
@@ -258,7 +258,7 @@ func (h *Hub) FromFederation(l fedSource, raw []byte) {
 		return
 	}
 	tag := h.fedTag()
-	if ev.HasFlowTag(tag) || h.seen.check(raw) {
+	if ev.HasFlowTag(tag) || ev.HasFlowTag(legacyFlowPrefix+h.srv.store.Config().ServerUID) || h.seen.check(raw) {
 		return // already passed this server (loop) or duplicate
 	}
 	if ev.IsSA() {
@@ -299,7 +299,7 @@ func (h *Hub) FromMesh(raw []byte) {
 	h.route(raw, ev, nil, "", nil)
 }
 
-func (h *Hub) fedTag() string { return "WebTAK-Server-" + h.srv.store.Config().ServerUID }
+func (h *Hub) fedTag() string { return "TAKweb-Server-" + h.srv.store.Config().ServerUID }
 
 // route delivers an event to local devices and federated servers.
 // srcClient = local sender (nil if federated), viaLink = federation link it came in on.

@@ -36,7 +36,7 @@ func (s *Server) handleMarti(w http.ResponseWriter, r *http.Request, mode string
 		switch {
 		case p == "/Marti/api/tls/config":
 			w.Header().Set("Content-Type", "application/xml")
-			fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><ns2:certificateConfig xmlns="http://bbn.com/marti/xml/config" xmlns:ns2="com.bbn.marti.config"><nameEntries><nameEntry name="O" value="WebTAK"/><nameEntry name="OU" value="TAK"/></nameEntries></ns2:certificateConfig>`)
+			fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><ns2:certificateConfig xmlns="http://bbn.com/marti/xml/config" xmlns:ns2="com.bbn.marti.config"><nameEntries><nameEntry name="O" value="TAKweb"/><nameEntry name="OU" value="TAK"/></nameEntries></ns2:certificateConfig>`)
 		case strings.HasPrefix(p, "/Marti/api/tls/signClient") && r.Method == http.MethodPost:
 			s.signClient(w, r, id.User, strings.HasSuffix(p, "/v2"))
 		case p == "/Marti/api/tls/profile/enrollment":
@@ -61,10 +61,10 @@ func (s *Server) handleMarti(w http.ResponseWriter, r *http.Request, mode string
 
 	switch {
 	case p == "/Marti/api/version":
-		fmt.Fprintf(w, "WebTAK-Server %s", Version)
+		fmt.Fprintf(w, "TAKweb-Server %s", Version)
 	case p == "/Marti/api/version/config":
 		writeJSON(w, 200, map[string]any{"version": "3", "type": "ServerConfig", "nodeId": s.store.Config().ServerUID,
-			"data": map[string]any{"version": "WebTAK-Server " + Version, "api": "3", "hostname": clientHost(r)}})
+			"data": map[string]any{"version": "TAKweb-Server " + Version, "api": "3", "hostname": clientHost(r)}})
 	case p == "/Marti/api/clientEndPoints":
 		s.martiClientEndpoints(w, r)
 	case p == "/Marti/api/groups/all" || p == "/Marti/api/groups":

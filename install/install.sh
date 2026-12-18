@@ -1,13 +1,13 @@
 #!/bin/sh
-# WebTAK Server installer for Raspberry Pi and Linux.
+# TAKweb Server installer for Raspberry Pi and Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/fredy060795/5040-WebTAK_Server/main/install/install.sh | sudo sh
+#   curl -fsSL https://raw.githubusercontent.com/fredy060795/5040-TAKweb_Server/main/install/install.sh | sudo sh
 #
 # Downloads the right program for this device, installs it as a service that starts automatically
 # and opens the firewall (ufw) if it is active. Running it again updates to the latest version.
 set -e
 
-REPO="fredy060795/5040-WebTAK_Server"
+REPO="fredy060795/5040-TAKweb_Server"
 VERSION="${WTS_VERSION:-latest}"
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -23,22 +23,27 @@ case "$(uname -m)" in
 esac
 
 if [ "$VERSION" = "latest" ]; then
-  URL="https://github.com/$REPO/releases/latest/download/webtak-server-linux-$ARCH"
+  BASE="https://github.com/$REPO/releases/latest/download"
 else
-  URL="https://github.com/$REPO/releases/download/$VERSION/webtak-server-linux-$ARCH"
+  BASE="https://github.com/$REPO/releases/download/$VERSION"
 fi
+# releases from before the rename to TAKweb Server carry the program under its earlier file name
+OLD_NAME="web""tak-server"
 
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
-echo "Downloading WebTAK Server ($ARCH) …"
-if command -v curl >/dev/null 2>&1; then
-  curl -fL --progress-bar -o "$TMP" "$URL"
-elif command -v wget >/dev/null 2>&1; then
-  wget -q --show-progress -O "$TMP" "$URL"
-else
-  echo "Neither curl nor wget is installed:  sudo apt install curl"
-  exit 1
-fi
+fetch() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL --progress-bar -o "$TMP" "$1"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q --show-progress -O "$TMP" "$1"
+  else
+    echo "Neither curl nor wget is installed:  sudo apt install curl"
+    exit 1
+  fi
+}
+echo "Downloading TAKweb Server ($ARCH) …"
+fetch "$BASE/takweb-server-linux-$ARCH" 2>/dev/null || fetch "$BASE/$OLD_NAME-linux-$ARCH"
 chmod +x "$TMP"
 "$TMP" version
 "$TMP" install

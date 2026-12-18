@@ -18,10 +18,10 @@ import (
 )
 
 const (
-	winTask     = "WebTAK Server"
-	linuxUnit   = "/etc/systemd/system/webtak-server.service"
-	linuxBin    = "/usr/local/bin/webtak-server"
-	linuxData   = "/var/lib/webtak-server"
+	winTask     = "TAKweb Server"
+	linuxUnit   = "/etc/systemd/system/takweb-server.service"
+	linuxBin    = "/usr/local/bin/takweb-server"
+	linuxData   = "/var/lib/takweb-server"
 	allTCPPorts = "8088,8089,8443,8080,8446,9000,8883"
 	videoPorts  = "8554/tcp,1935/tcp,8888/tcp,8889/tcp,8890/udp,8189/udp,8000:8001/udp"
 )
@@ -35,22 +35,74 @@ func winDirs() (bin, data string) {
 	if pd == "" {
 		pd = `C:\ProgramData`
 	}
-	return filepath.Join(pf, "WebTAK Server"), filepath.Join(pd, "WebTAK Server")
+	return filepath.Join(pf, "TAKweb Server"), filepath.Join(pd, "TAKweb Server")
+}
+
+// the folders of an installation from before the rename (legacy.go)
+func legacyWinDirs() (bin, data string) {
+	b, d := winDirs()
+	return filepath.Join(filepath.Dir(b), legacyWinTask), filepath.Join(filepath.Dir(d), legacyWinTask)
 }
 
 func installedDataDir() string {
+	var dirs []string
 	switch runtime.GOOS {
 	case "windows":
 		_, d := winDirs()
-		if _, err := os.Stat(filepath.Join(d, "state.json")); err == nil {
-			return d
-		}
+		_, old := legacyWinDirs()
+		dirs = []string{d, old}
 	case "linux":
-		if _, err := os.Stat(filepath.Join(linuxData, "state.json")); err == nil {
-			return linuxData
+		dirs = []string{linuxData, legacyLinuxData}
+	}
+	for _, d := range dirs {
+		if fileExists(filepath.Join(d, "state.json")) {
+			return d
 		}
 	}
 	return defaultDataDir()
+}
+
+// takeOverData moves the data folder of an old installation to the new place – only when the new one has no data yet
+func takeOverData(old, dir string) {
+	if !fileExists(filepath.Join(old, "state.json")) || fileExists(filepath.Join(dir, "state.json")) {
+		return
+	}
+	os.Remove(dir) // an empty folder from an earlier attempt
+	if err := os.Rename(old, dir); err != nil {
+		fmt.Println("Copying the data of the earlier installation from", old)
+		if err := copyDir(old, dir); err != nil {
+			fmt.Println("WARNING: data not taken over:", err)
+			return
+		}
+	}
+	fmt.Println("Data of the earlier installation taken over:", dir)
+}
+
+// removeLegacyWindows stops and removes the service of an installation from before the rename; its data is taken over
+func removeLegacyWindows(dataDir string) {
+	oldBin, oldData := legacyWinDirs()
+	exec.Command("schtasks", "/End", "/TN", legacyWinTask).Run()
+	if exec.Command("schtasks", "/Delete", "/F", "/TN", legacyWinTask).Run() == nil {
+		fmt.Println("Earlier installation found – its service is replaced.")
+	}
+	exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+legacyWinTask).Run()
+	exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+legacyWinTask+" video").Run()
+	time.Sleep(time.Second)
+	takeOverData(oldData, dataDir)
+	os.RemoveAll(oldBin)
+}
+
+// removeLegacyLinux: the same for systemd
+func removeLegacyLinux() {
+	unit := "/etc/systemd/system/" + legacyLinuxName + ".service"
+	if fileExists(unit) {
+		fmt.Println("Earlier installation found – its service is replaced.")
+		exec.Command("systemctl", "disable", "--now", legacyLinuxName).Run()
+		os.Remove(unit)
+		exec.Command("systemctl", "daemon-reload").Run()
+	}
+	os.Remove("/usr/local/bin/" + legacyLinuxName)
+	takeOverData(legacyLinuxData, linuxData)
 }
 
 func run(name string, args ...string) error {
@@ -132,24 +184,26 @@ func uninstall(args []string) error {
 		exec.Command("schtasks", "/Delete", "/F", "/TN", winTask).Run()
 		exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+winTask).Run()
 		exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+winTask+" video").Run()
+		removeLegacyWindows(data)
 		time.Sleep(2 * time.Second)
 		os.RemoveAll(bin)
 		if *purge {
 			os.RemoveAll(data)
 		}
-		fmt.Println("WebTAK Server was removed." + map[bool]string{true: "", false: " Your data is still in " + data}[*purge])
+		fmt.Println("TAKweb Server was removed." + map[bool]string{true: "", false: " Your data is still in " + data}[*purge])
 	case "linux":
 		if os.Geteuid() != 0 {
 			return errors.New("please run with sudo")
 		}
-		exec.Command("systemctl", "disable", "--now", "webtak-server").Run()
+		exec.Command("systemctl", "disable", "--now", "takweb-server").Run()
+		removeLegacyLinux()
 		os.Remove(linuxUnit)
 		exec.Command("systemctl", "daemon-reload").Run()
 		os.Remove(linuxBin)
 		if *purge {
 			os.RemoveAll(linuxData)
 		}
-		fmt.Println("WebTAK Server was removed." + map[bool]string{true: "", false: " Your data is still in " + linuxData}[*purge])
+		fmt.Println("TAKweb Server was removed." + map[bool]string{true: "", false: " Your data is still in " + linuxData}[*purge])
 	default:
 		return errors.New("nothing to uninstall on this system")
 	}
@@ -158,7 +212,7 @@ func uninstall(args []string) error {
 
 const winTaskXML = `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>WebTAK Server – TAK server for ATAK, iTAK and WinTAK</Description></RegistrationInfo>
+  <RegistrationInfo><Description>TAKweb Server – TAK server for ATAK, iTAK and WinTAK</Description></RegistrationInfo>
   <Triggers><BootTrigger><Enabled>true</Enabled></BootTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
@@ -185,9 +239,10 @@ func installWindows(exe, portable string, noBrowser bool) error {
 		return errors.New("administrator rights are needed – right-click Install.bat and choose \"Run as administrator\"")
 	}
 	binDir, dataDir := winDirs()
-	target := filepath.Join(binDir, "webtak-server.exe")
-	fmt.Println("Installing WebTAK Server …")
+	target := filepath.Join(binDir, "takweb-server.exe")
+	fmt.Println("Installing TAKweb Server …")
 	exec.Command("schtasks", "/End", "/TN", winTask).Run()
+	removeLegacyWindows(dataDir)
 	time.Sleep(time.Second)
 	if err := os.MkdirAll(binDir, 0o755); err != nil {
 		return err
@@ -195,7 +250,7 @@ func installWindows(exe, portable string, noBrowser bool) error {
 	if err := copyFile(exe, target, 0o755); err != nil {
 		return fmt.Errorf("copy program: %w (is the server still running? close its window first)", err)
 	}
-	// video server (MediaMTX) shipped in the zip next to webtak-server.exe
+	// video server (MediaMTX) shipped in the zip next to takweb-server.exe
 	if mtx := filepath.Join(filepath.Dir(exe), "mediamtx.exe"); fileExists(mtx) {
 		if err := copyFile(mtx, filepath.Join(binDir, "mediamtx.exe"), 0o755); err != nil {
 			fmt.Println("WARNING: video server not copied:", err)
@@ -223,7 +278,7 @@ func installWindows(exe, portable string, noBrowser bool) error {
 			"program="+mtx, "enable=yes", "profile=any")
 	}
 	fmt.Println("Registering the background service (starts with Windows) …")
-	xmlPath := filepath.Join(os.TempDir(), "webtak-server-task.xml")
+	xmlPath := filepath.Join(os.TempDir(), "takweb-server-task.xml")
 	// schtasks expects the task XML as UTF-16 with byte order mark
 	u := utf16.Encode([]rune(fmt.Sprintf(winTaskXML, xmlEscape(target), xmlEscape(dataDir))))
 	content := []byte{0xFF, 0xFE}
@@ -241,7 +296,7 @@ func installWindows(exe, portable string, noBrowser bool) error {
 		return err
 	}
 	fmt.Println()
-	fmt.Println("Done! WebTAK Server now runs in the background and starts with Windows.")
+	fmt.Println("Done! TAKweb Server now runs in the background and starts with Windows.")
 	fmt.Println("Web interface: http://localhost:8080/")
 	fmt.Println("Data folder:  ", dataDir)
 	if !noBrowser {
@@ -252,13 +307,13 @@ func installWindows(exe, portable string, noBrowser bool) error {
 }
 
 const linuxUnitFile = `[Unit]
-Description=WebTAK Server (TAK server for ATAK, iTAK, WinTAK)
+Description=TAKweb Server (TAK server for ATAK, iTAK, WinTAK)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=webtak
-Group=webtak
+User=takweb
+Group=takweb
 ExecStart=%s -service -data %s
 Restart=always
 RestartSec=3
@@ -276,13 +331,14 @@ func installLinux(exe, portable string) error {
 	if _, err := exec.LookPath("systemctl"); err != nil {
 		return errors.New("systemd was not found – start the program directly instead")
 	}
-	fmt.Println("Installing WebTAK Server …")
-	exec.Command("systemctl", "stop", "webtak-server").Run()
+	fmt.Println("Installing TAKweb Server …")
+	exec.Command("systemctl", "stop", "takweb-server").Run()
+	removeLegacyLinux()
 	if err := copyFile(exe, linuxBin, 0o755); err != nil {
 		return err
 	}
-	if exec.Command("id", "webtak").Run() != nil {
-		if err := run("useradd", "--system", "--home-dir", linuxData, "--shell", "/usr/sbin/nologin", "webtak"); err != nil {
+	if exec.Command("id", "takweb").Run() != nil {
+		if err := run("useradd", "--system", "--home-dir", linuxData, "--shell", "/usr/sbin/nologin", "takweb"); err != nil {
 			return err
 		}
 	}
@@ -293,12 +349,13 @@ func installLinux(exe, portable string) error {
 		}
 	}
 	os.MkdirAll(linuxData, 0o700)
-	run("chown", "-R", "webtak:webtak", linuxData)
+	run("chown", "-R", "takweb:takweb", linuxData)
+	exec.Command("userdel", legacyLinuxUser).Run() // the system user of an earlier installation (if any)
 	if err := os.WriteFile(linuxUnit, []byte(fmt.Sprintf(linuxUnitFile, linuxBin, linuxData)), 0o644); err != nil {
 		return err
 	}
 	run("systemctl", "daemon-reload")
-	if err := run("systemctl", "enable", "--now", "webtak-server"); err != nil {
+	if err := run("systemctl", "enable", "--now", "takweb-server"); err != nil {
 		return err
 	}
 	// open the firewall if ufw is active
@@ -316,10 +373,10 @@ func installLinux(exe, portable string) error {
 		host = ips[0]
 	}
 	fmt.Println()
-	fmt.Println("Done! WebTAK Server runs in the background and starts automatically.")
+	fmt.Println("Done! TAKweb Server runs in the background and starts automatically.")
 	fmt.Printf("Open in a browser:  https://%s:8443/\n", host)
 	fmt.Println("(Your browser warns about the certificate the first time – choose \"Advanced\" → \"Continue\".)")
-	fmt.Println("Status: sudo systemctl status webtak-server   Log: sudo journalctl -u webtak-server -f")
+	fmt.Println("Status: sudo systemctl status takweb-server   Log: sudo journalctl -u takweb-server -f")
 	return nil
 }
 
