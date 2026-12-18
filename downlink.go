@@ -44,7 +44,7 @@ type Downlink struct {
 
 // serverNode: the Meshtastic node number the server sends as (from its UID, stable)
 func (m *Meshtastic) serverNode() uint32 {
-	h := sha256.Sum256([]byte("webtak-mesh-" + m.srv.store.Config().ServerUID))
+	h := sha256.Sum256([]byte("takweb-mesh-" + m.srv.store.Config().ServerUID))
 	n := binary.LittleEndian.Uint32(h[:4])
 	if n == 0 || n == 0xffffffff {
 		n = 0x7a4b0001

@@ -1,8 +1,8 @@
 @echo off
-rem Removes the WebTAK Server background service. Your data stays in C:\ProgramData\WebTAK Server.
+rem Removes the TAKweb Server background service. Your data stays in C:\ProgramData\TAKweb Server.
 cd /d "%~dp0"
-if exist "%~dp0webtak-server.exe" goto haveexe
-echo webtak-server.exe is not in this folder - run Uninstall.bat from the folder of the downloaded program.
+if exist "%~dp0takweb-server.exe" goto haveexe
+echo takweb-server.exe is not in this folder - run Uninstall.bat from the folder of the downloaded program.
 pause
 exit /b 1
 :haveexe
@@ -12,6 +12,6 @@ if %errorlevel% neq 0 (
   powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
   exit /b
 )
-"%~dp0webtak-server.exe" uninstall
+"%~dp0takweb-server.exe" uninstall
 echo.
 pause

@@ -280,7 +280,7 @@ type Store struct {
 
 func defaultConfig() Config {
 	return Config{
-		ServerName:    "WebTAK Server",
+		ServerName:    "TAKweb Server",
 		ServerUID:     randomHex(8),
 		EnableTCP:     true,
 		AnonHTTP:      true,
@@ -306,6 +306,9 @@ func OpenStore(dir string) (*Store, error) {
 	}
 	if s.Config.ServerUID == "" {
 		s.Config.ServerUID = randomHex(8)
+	}
+	if s.Config.ServerName == legacyServerName { // default name from before the rename
+		s.Config.ServerName = "TAKweb Server"
 	}
 	if s.Config.CertPassword == "" {
 		s.Config.CertPassword = "atakatak"

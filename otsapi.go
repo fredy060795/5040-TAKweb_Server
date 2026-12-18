@@ -1,6 +1,6 @@
 package main
 
-// OpenTAKServer-compatible web API (/api/...): tools written for OTS (e.g. WebTAK on port 5036) can
+// OpenTAKServer-compatible web API (/api/...): tools written for OTS (e.g. TAKweb on port 5036) can
 // manage this server the same way – login, users, roles, groups, devices, ATAK QR, truststore,
 // device profiles, missions, video (MediaMTX) and Meshtastic channels (MQTT, meshtastic.go).
 
@@ -126,7 +126,7 @@ func (s *Server) handleOTSAPI(w http.ResponseWriter, r *http.Request) {
 	if p == "/api/status" {
 		var users, euds int
 		s.store.Read(func(st *State) { users, euds = len(st.Users), len(st.EUDs) })
-		writeJSON(w, 200, map[string]any{"ots_version": "WebTAK-Server " + Version, "ots_uptime": int(time.Since(s.started).Seconds()),
+		writeJSON(w, 200, map[string]any{"ots_version": "TAKweb-Server " + Version, "ots_uptime": int(time.Since(s.started).Seconds()),
 			"ots_start_time": otsTime(s.started), "tcp": s.ports.TCP > 0, "ssl": s.ports.SSL > 0, "online_euds": len(s.hub.Clients()),
 			"users": users, "euds": euds, "cot_router": true})
 		return
@@ -480,7 +480,7 @@ func (s *Server) handleOTSAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		otsOK(w, "Stream deleted")
-	case p == "/api/meshtastic/gateways" && m == "GET": // WebTAK extension: radios, gateways, link quality
+	case p == "/api/meshtastic/gateways" && m == "GET": // TAKweb extension: radios, gateways, link quality
 		writeJSON(w, 200, s.mesh.Status())
 	case p == "/api/meshtastic/generate_psk":
 		writeJSON(w, 200, map[string]any{"psk": base64.StdEncoding.EncodeToString(randomBytes(32))})
@@ -496,7 +496,7 @@ func (s *Server) handleOTSAPI(w http.ResponseWriter, r *http.Request) {
 		})
 		writeJSON(w, 200, paginate(r, list))
 	case p == "/api/meshtastic/channel" && m == "POST":
-		// channels: their keys open what radios send over MQTT (meshtastic.go); WebTAK sets radios to the link
+		// channels: their keys open what radios send over MQTT (meshtastic.go); TAKweb sets radios to the link
 		var b map[string]any
 		readJSON(r, &b)
 		name, _ := b["name"].(string)
@@ -562,7 +562,7 @@ func (s *Server) handleOTSAPI(w http.ResponseWriter, r *http.Request) {
 		})
 		otsOK(w, "Channel deleted")
 	default:
-		otsErr(w, 404, "Not supported by WebTAK Server: "+p)
+		otsErr(w, 404, "Not supported by TAKweb Server: "+p)
 	}
 }
 

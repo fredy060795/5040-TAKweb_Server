@@ -1,7 +1,7 @@
 package main
 
 // Data Sync missions (Marti /Marti/api/missions, as in TAK Server and OpenTAKServer): shared map items
-// and files a team subscribes to. ATAK's Data Sync, WebTAK and other clients list, subscribe, read the
+// and files a team subscribes to. ATAK's Data Sync, TAKweb and other clients list, subscribe, read the
 // mission's CoT and files; CoT sent with <marti><dest mission="…"/></marti> is added to the mission and
 // delivered to its subscribers.
 

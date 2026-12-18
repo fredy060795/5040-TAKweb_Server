@@ -1,6 +1,6 @@
 package main
 
-// Federation: link several WebTAK servers so their devices see each other (positions, markers,
+// Federation: link several TAKweb servers so their devices see each other (positions, markers,
 // chat, data packages) – in both directions over one TLS connection.
 //
 // Pairing: server A creates an invite code (addresses, one-time token, fingerprint of A's CA).
@@ -26,7 +26,7 @@ import (
 	"time"
 )
 
-const fedProto = "webtak-fed/1"
+const fedProto = "takweb-fed/1"
 
 const (
 	fHello byte = iota + 1
@@ -310,7 +310,7 @@ func (f *Federation) CreateInvite(label string) (string, error) {
 func ParseInvite(code string) (*inviteData, error) {
 	code = strings.Join(strings.Fields(code), "")
 	if !strings.HasPrefix(code, invitePrefix) {
-		return nil, errors.New("this is not a WebTAK Server invite code (it starts with " + invitePrefix + ")")
+		return nil, errors.New("this is not a TAKweb Server invite code (it starts with " + invitePrefix + ")")
 	}
 	b, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(code, invitePrefix))
 	if err != nil {
@@ -597,7 +597,7 @@ func (f *Federation) accept(raw net.Conn) {
 		return
 	}
 	var h helloMsg
-	if json.Unmarshal(payload, &h) != nil || h.Proto != fedProto || h.UID == "" {
+	if json.Unmarshal(payload, &h) != nil || (h.Proto != fedProto && h.Proto != legacyFedProto) || h.UID == "" {
 		reject("unknown protocol – update both servers to the same version")
 		return
 	}
@@ -890,7 +890,7 @@ func (f *Federation) sendTo(c *fedConn, raw []byte, ev *Event, groups []string, 
 	if len(l.Groups) > 0 && len(groups) > 0 && !intersects(groups, l.Groups) {
 		return
 	}
-	if ev.HasFlowTag("WebTAK-Server-" + l.PeerUID) {
+	if ev.HasFlowTag("TAKweb-Server-"+l.PeerUID) || ev.HasFlowTag(legacyFlowPrefix+l.PeerUID) {
 		return // the peer has seen it already
 	}
 	if fs := ev.Detail.Fileshare; fs != nil && fs.SHA256 != "" {

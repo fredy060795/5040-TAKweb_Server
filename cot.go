@@ -308,7 +308,7 @@ func PongEvent() []byte {
 func ServerChat(serverUID, serverName, text string) []byte {
 	now := time.Now()
 	msgID := randomHex(8)
-	uid := "WebTAK-Server-" + serverUID
+	uid := "TAKweb-Server-" + serverUID
 	return []byte(fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><event version="2.0" uid="GeoChat.%s.All Chat Rooms.%s" type="b-t-f" how="h-g-i-g-o" time="%s" start="%s" stale="%s"><point lat="0.0" lon="0.0" hae="9999999.0" ce="9999999.0" le="9999999.0"/><detail><__chat parent="RootContactGroup" groupOwner="false" messageId="%s" chatroom="All Chat Rooms" id="All Chat Rooms" senderCallsign="%s"><chatgrp uid0="%s" uid1="All Chat Rooms" id="All Chat Rooms"/></__chat><link uid="%s" type="a-f-G-U-C" relation="p-p"/><remarks source="BAO.F.ATAK.%s" to="All Chat Rooms" time="%s">%s</remarks></detail></event>`,
 		uid, msgID, cotTime(now), cotTime(now), cotTime(now.Add(24*time.Hour)), msgID, xmlEscape(serverName), uid, uid, uid, cotTime(now), xmlEscape(text)))
 }

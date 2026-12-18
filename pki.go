@@ -78,11 +78,11 @@ func LoadPKI(dir, serverName string, extraHosts func() []string) (*PKI, error) {
 		}
 		name := strings.TrimSpace(serverName)
 		if name == "" {
-			name = "WebTAK Server"
+			name = "TAKweb Server"
 		}
 		tpl := &x509.Certificate{
 			SerialNumber:          newSerial(),
-			Subject:               pkix.Name{CommonName: name + " CA " + randomHex(3), Organization: []string{"WebTAK"}, OrganizationalUnit: []string{"TAK"}},
+			Subject:               pkix.Name{CommonName: name + " CA " + randomHex(3), Organization: []string{"TAKweb"}, OrganizationalUnit: []string{"TAK"}},
 			NotBefore:             time.Now().Add(-24 * time.Hour),
 			NotAfter:              time.Now().AddDate(20, 0, 0),
 			IsCA:                  true,
@@ -193,7 +193,7 @@ func (p *PKI) ensureServerCert() error {
 	}
 	tpl := &x509.Certificate{
 		SerialNumber: newSerial(),
-		Subject:      pkix.Name{CommonName: firstNonIP(want), Organization: []string{"WebTAK"}, OrganizationalUnit: []string{"TAK"}},
+		Subject:      pkix.Name{CommonName: firstNonIP(want), Organization: []string{"TAKweb"}, OrganizationalUnit: []string{"TAK"}},
 		NotBefore:    time.Now().Add(-24 * time.Hour),
 		NotAfter:     time.Now().AddDate(5, 0, 0),
 		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
@@ -229,7 +229,7 @@ func firstNonIP(names []string) string {
 			return n
 		}
 	}
-	return "webtak-server"
+	return "takweb-server"
 }
 
 func (p *PKI) ServerCert() *tls.Certificate {
@@ -283,7 +283,7 @@ func (p *PKI) WebCertificate(hello *tls.ClientHelloInfo) (*tls.Certificate, erro
 func (p *PKI) signClient(pub crypto.PublicKey, username string, days int) (*x509.Certificate, error) {
 	tpl := &x509.Certificate{
 		SerialNumber: newSerial(),
-		Subject:      pkix.Name{CommonName: username, Organization: []string{"WebTAK"}, OrganizationalUnit: []string{"TAK"}},
+		Subject:      pkix.Name{CommonName: username, Organization: []string{"TAKweb"}, OrganizationalUnit: []string{"TAK"}},
 		NotBefore:    time.Now().Add(-24 * time.Hour),
 		NotAfter:     time.Now().AddDate(0, 0, days),
 		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
