@@ -23,6 +23,12 @@ each other (federation) and **with OpenTAKServer** (bridge) – so all their dev
 | Video server | MediaMTX (installed with OTS) | MediaMTX, started and configured automatically |
 | Link servers | – (no server federation) | invite code, both directions, chains and rings – incl. video |
 | Link with OTS | – | bridge: OTS devices and video appear here, ours there |
+| Meshtastic | MQTT broker for gateway radios | MQTT broker built in, OTS-compatible (uplink, downlink, markers) |
+
+**Together with [TAKweb](https://github.com/fredy060795/5036-TAKweb)** (port 5036), which uses this server exactly like an
+OpenTAKServer, you also get TAK in the browser and as an Android app, self-registration with approval, helmet, phone and
+drone cameras as TAK video, smartwatches (**TAKweb Watch** for Garmin, Wear OS, Apple Watch), an HQ operations room,
+mission tracks and TAKweb on Meshtastic radios – see [TAKweb with this server](#takweb-browser-app-cameras-smartwatches).
 
 ---
 
@@ -30,7 +36,7 @@ each other (federation) and **with OpenTAKServer** (bridge) – so all their dev
 
 ### Windows
 
-1. Download **`WebTAK-Server-Windows-amd64.zip`** from [Releases](https://github.com/fredy060795/5040-WebTAK_Server/releases/latest) and unzip it.
+1. Download **`WebTAK-Server-Windows-amd64.zip`** from [Releases](https://github.com/fredy060795/5040-TAKweb_Server/releases/latest) and unzip it.
    (Not the green *Code → Download ZIP* button – that is only the source code without the program. If you used it
    anyway, `install\windows\Install.bat` downloads the program from the releases by itself.)
 2. **Try it:** double-click `webtak-server.exe`. Click *Allow* when Windows asks about network access.
@@ -45,7 +51,7 @@ Web interface on the server PC: <http://localhost:8080/> · from other devices: 
 Open a terminal (or SSH) and paste:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/fredy060795/5040-WebTAK_Server/main/install/install.sh | sudo sh
+curl -fsSL https://raw.githubusercontent.com/fredy060795/5040-TAKweb_Server/main/install/install.sh | sudo sh
 ```
 
 That is all – the right program for the Pi model is downloaded, installed as a service that starts automatically,
@@ -135,7 +141,7 @@ Linux / macOS: downloaded automatically on the first start, or put `mediamtx` ne
 - **Pull streams** from cameras on demand (*Video → Add a stream*, source `rtsp://…`), e.g. a fixed IP camera.
 - Watching without a login is allowed by default (ATAK plays streams without a password); switch on
   *Watching needs a login* under *Settings* if needed. Sending always needs a login.
-- The OTS video API (`/api/video_streams`, `/api/mediamtx/stream/add|update|delete`) is supported, so **WebTAK
+- The OTS video API (`/api/video_streams`, `/api/mediamtx/stream/add|update|delete`) is supported, so **TAKweb
   (port 5036)** registers its helmet/phone cameras here automatically, exactly as with OTS.
 
 ## Meshtastic radios (MQTT)
@@ -143,7 +149,7 @@ Linux / macOS: downloaded automatically on the first start, or put `mediamtx` ne
 Like OpenTAKServer, the server has an **MQTT broker for Meshtastic** built in (port 8883, TLS). A radio with internet –
 e.g. a fixed "HQ gateway" radio in the headquarters WLAN – logs in with a user of this server and passes everything
 it hears on the mesh to the server. With the channel stored under Meshtastic (OTS API `/api/meshtastic/channel`,
-WebTAK → Meshtastic) the server opens the encrypted packets with the channel key and every TAK device sees:
+TAKweb → Meshtastic) the server opens the encrypted packets with the channel key and every TAK device sees:
 
 - **TAK users on the mesh** (ATAK Meshtastic plugin, TAKweb on a radio): position, team, role, battery, chat –
   also when their phone is closed, as long as the radio reports its GPS.
@@ -161,9 +167,34 @@ WebTAK → Meshtastic) the server opens the encrypted packets with the channel k
 - Page **Meshtastic** in the web interface: gateways, connected radios, every radio heard with the way it came (gateway,
   hops), signal at the gateway (SNR/RSSI), battery and position. The same as JSON for tools: `/api/meshtastic/gateways`.
 
-Radio settings (WebTAK's *Set up a radio* does this): MQTT on, address `<server>:8883`, TLS on, encryption on, root
+Radio settings (TAKweb's *Set up a radio* does this): MQTT on, address `<server>:8883`, TLS on, encryption on, root
 topic `opentakserver` (any root works), the channel with *uplink* on. A channel created only by name gets its
 Meshtastic link (`https://meshtastic.org/e/#…`) from the server, like in OTS.
+
+## TAKweb (browser, app, cameras, smartwatches)
+
+[TAKweb](https://github.com/fredy060795/5036-TAKweb) is the companion web application. It talks to this server through
+the OTS web API and the TAK ports, so everything it does with OpenTAKServer works here too:
+
+1. Start TAKweb (port 5036) and open its admin: *Settings → OpenTAKServer & registration*.
+2. OTS address `https://<server>:8443`, an admin login of this server, allow the self-signed certificate. TAK host and
+   ports: `8089` (streaming), `8446` (enrollment), `8443` (API).
+
+What you get on top:
+
+- **TAKweb in the browser and as Android app** – a full TAK client (map, MIL-STD-2525 symbols, chat, markers, drawings,
+  data packages, Data Sync missions, video, Meshtastic over Bluetooth), with certificate enrollment against this server.
+- **Self-registration and approval:** users request access, the admin approves; the account, groups (teams and
+  visibility), certificate and ATAK/iTAK QR codes are created here automatically.
+- **Cameras into TAK:** helmet cameras (ESP32-CAM over Bluetooth), phones, screens and drones end up as video feeds in
+  this server's MediaMTX – ATAK/iTAK/WinTAK see them under *Video*.
+- **Smartwatches – TAKweb Watch:** Garmin watches (Connect IQ app *TAKweb Watch*), Wear OS and Apple Watch. TAKweb keeps
+  a TAK connection to this server for every watch user: contacts, markers with MIL symbols, a map picture (base map,
+  KMZ map images, mission lines and areas) and the watch's own GPS position back into TAK.
+- **Meshtastic:** set up radios in one step (channel and MQTT for this server's broker), TAKweb on a radio without
+  internet, and the *Network* view that draws the way of every mesh packet from the `<__mqtt>` data of this server.
+- **HQ operations room, mission tracks (record & replay), clear map on all devices, voice (push-to-talk)** and a
+  privacy policy that every user accepts once.
 
 ## Ports
 
@@ -198,7 +229,7 @@ these ports in your router, or use **ZeroTier/Tailscale** (no port forwarding, a
   `/api/truststore`, `/api/profiles`, `/api/missions`, `/api/video_streams`, `/api/mediamtx/stream/*`,
   `/api/meshtastic/channel`, `/api/meshtastic/generate_psk`, MQTT for Meshtastic): tools built for
   OpenTAKServer work unchanged. Tested with
-  **WebTAK** (port 5036) – enter `https://<server>:8443` as OTS address with an admin login and allow the
+  **[TAKweb](https://github.com/fredy060795/5036-TAKweb)** (port 5036) – enter `https://<server>:8443` as OTS address with an admin login and allow the
   self-signed certificate.
 - **Not included** (compared to OTS): video recording, Mumble, mission logs/keywords/external data and mission federation, TAK protocol
   version 1 (protobuf – devices automatically stay on XML). Federation is between WebTAK Servers (own protocol); other

@@ -37,4 +37,4 @@ FORGOT THE ADMIN PASSWORD?
   Stop the server, then in a command prompt (as administrator) in this folder:
   webtak-server.exe reset-password admin
 
-More: https://github.com/fredy060795/5040-WebTAK_Server
+More: https://github.com/fredy060795/5040-TAKweb_Server

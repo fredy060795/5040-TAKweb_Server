@@ -1,13 +1,13 @@
 #!/bin/sh
 # WebTAK Server installer for Raspberry Pi and Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/fredy060795/5040-WebTAK_Server/main/install/install.sh | sudo sh
+#   curl -fsSL https://raw.githubusercontent.com/fredy060795/5040-TAKweb_Server/main/install/install.sh | sudo sh
 #
 # Downloads the right program for this device, installs it as a service that starts automatically
 # and opens the firewall (ufw) if it is active. Running it again updates to the latest version.
 set -e
 
-REPO="fredy060795/5040-WebTAK_Server"
+REPO="fredy060795/5040-TAKweb_Server"
 VERSION="${WTS_VERSION:-latest}"
 
 if [ "$(id -u)" -ne 0 ]; then
