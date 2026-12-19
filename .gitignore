@@ -1,6 +1,6 @@
 /dist/
 /takdata/
-/webtak-server
-/webtak-server.exe
+/takweb-server
+/takweb-server.exe
 *.test
-/5040-WebTAK_Server
+/5040-TAKweb_Server

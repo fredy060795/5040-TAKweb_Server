@@ -65,7 +65,7 @@ func main() {
 			exitOn(resetPassword(os.Args[2:]))
 			return
 		case "version", "-version", "--version":
-			fmt.Println("WebTAK Server", Version)
+			fmt.Println("TAKweb Server", Version)
 			return
 		}
 	}
@@ -102,7 +102,7 @@ func main() {
 		}
 		log.SetOutput(multiWriter{os.Stdout, f})
 	}
-	logf("WebTAK Server %s starting (%s/%s), data: %s", Version, runtime.GOOS, runtime.GOARCH, *dataDir)
+	logf("TAKweb Server %s starting (%s/%s), data: %s", Version, runtime.GOOS, runtime.GOARCH, *dataDir)
 	srv, err := NewServer(*dataDir, ports)
 	if err != nil {
 		fatal("Start failed: %v", err)
@@ -143,7 +143,7 @@ func printBanner(s *Server) {
 	host := s.PublicHost()
 	fmt.Println()
 	fmt.Println("  ===========================================================")
-	fmt.Printf("   WebTAK Server %s is running – %s\n", Version, cfg.ServerName)
+	fmt.Printf("   TAKweb Server %s is running – %s\n", Version, cfg.ServerName)
 	fmt.Println("  ===========================================================")
 	if s.ports.HTTP > 0 {
 		fmt.Printf("   Web interface (this computer):  http://localhost:%d/\n", s.ports.HTTP)
@@ -205,7 +205,7 @@ func resetPassword(args []string) error {
 	fl.Parse(args)
 	user := fl.Arg(0)
 	if user == "" {
-		return fmt.Errorf("usage: webtak-server reset-password [-data DIR] USERNAME")
+		return fmt.Errorf("usage: takweb-server reset-password [-data DIR] USERNAME")
 	}
 	st, err := OpenStore(*dataDir)
 	if err != nil {

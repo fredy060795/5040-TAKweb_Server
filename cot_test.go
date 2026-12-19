@@ -40,12 +40,12 @@ func TestAddFlowTag(t *testing.T) {
 		`<event uid="1"><detail><_flow-tags_ other="x"></_flow-tags_></detail></event>`,
 	}
 	for _, c := range cases {
-		out := AddFlowTag([]byte(c), "WebTAK-Server-abc")
+		out := AddFlowTag([]byte(c), "TAKweb-Server-abc")
 		ev, err := ParseEvent(out)
 		if err != nil {
 			t.Fatalf("%s -> %s: %v", c, out, err)
 		}
-		if !ev.HasFlowTag("WebTAK-Server-abc") {
+		if !ev.HasFlowTag("TAKweb-Server-abc") {
 			t.Fatalf("flow tag missing: %s", out)
 		}
 		if strings.Contains(c, "other") && !ev.HasFlowTag("other") {

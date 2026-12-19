@@ -1,10 +1,10 @@
 package main
 
 // Bridge to another TAK server: OpenTAKServer (which has no server-to-server federation),
-// TAK Server or FreeTAKServer. WebTAK Server connects to it like a device – with a user of that
+// TAK Server or FreeTAKServer. TAKweb Server connects to it like a device – with a user of that
 // server and a certificate it enrolls for itself – and relays in both directions:
 //
-//   devices of the other server  <──>  bridge  <──>  devices here and on all federated WebTAK Servers
+//   devices of the other server  <──>  bridge  <──>  devices here and on all federated TAKweb Servers
 //
 // Video: feeds of the other server can be shown here (pulled on demand from its MediaMTX), and our
 // feeds can be registered on an OpenTAKServer (its MediaMTX then pulls them from us).
@@ -219,7 +219,7 @@ func (br *Bridges) Add(in BridgeInput) (*Bridge, error) {
 	cfg := br.srv.store.Config()
 	b := &Bridge{ID: randomHex(6), Name: strings.TrimSpace(in.Name), Host: in.Host, StreamPort: in.StreamPort, EnrollPort: in.EnrollPort,
 		APIPort: in.APIPort, WebPort: in.WebPort, RTSPPort: in.RTSPPort, TLS: in.TLS, Username: strings.TrimSpace(in.Username),
-		Password: in.Password, UID: "WebTAK-Server-" + cfg.ServerUID + "-" + randomHex(3), Callsign: cfg.ServerName + " (WebTAK)",
+		Password: in.Password, UID: "TAKweb-Server-" + cfg.ServerUID + "-" + randomHex(3), Callsign: cfg.ServerName + " (TAKweb)",
 		Enabled: true, ImportVideo: in.ImportVideo, ExportVideo: in.ExportVideo, Created: time.Now()}
 	if b.Name == "" {
 		b.Name = b.Host
@@ -300,7 +300,7 @@ func enrollBridge(b *Bridge) error {
 		return err
 	}
 	// bare base64 like ATAK (OpenTAKServer adds the PEM header and footer itself)
-	q := url.Values{"clientUid": {b.UID}, "version": {"WebTAK-Server-" + Version}}
+	q := url.Values{"clientUid": {b.UID}, "version": {"TAKweb-Server-" + Version}}
 	req, _ = http.NewRequest("POST", base+"/Marti/api/tls/signClient/v2?"+q.Encode(), bytes.NewReader(pemBody(csr)))
 	req.SetBasicAuth(b.Username, b.Password)
 	req.Header.Set("Accept", "application/json")
@@ -469,7 +469,7 @@ func (br *Bridges) loop(id string, stop chan struct{}) {
 func (br *Bridges) selfSA(b Bridge) []byte {
 	cfg := br.srv.store.Config()
 	now := time.Now()
-	return []byte(fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><event version="2.0" uid="%s" type="a-f-G-I" how="h-g-i-g-o" time="%s" start="%s" stale="%s"><point lat="%f" lon="%f" hae="0" ce="9999999" le="9999999"/><detail><takv device="WebTAK Server" platform="WebTAK-Server" os="%s" version="%s"/><contact callsign="%s" endpoint="*:-1:stcp"/><__group name="Cyan" role="HQ"/><remarks>Bridge to %s – devices of that server appear here</remarks></detail></event>`,
+	return []byte(fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><event version="2.0" uid="%s" type="a-f-G-I" how="h-g-i-g-o" time="%s" start="%s" stale="%s"><point lat="%f" lon="%f" hae="0" ce="9999999" le="9999999"/><detail><takv device="TAKweb Server" platform="TAKweb-Server" os="%s" version="%s"/><contact callsign="%s" endpoint="*:-1:stcp"/><__group name="Cyan" role="HQ"/><remarks>Bridge to %s – devices of that server appear here</remarks></detail></event>`,
 		xmlEscape(b.UID), cotTime(now), cotTime(now), cotTime(now.Add(3*time.Minute)), cfg.Lat, cfg.Lon, runtime.GOOS, Version,
 		xmlEscape(b.Callsign), xmlEscape(cfg.ServerName)))
 }

@@ -1,5 +1,5 @@
 'use strict';
-// WebTAK Server web interface – plain JavaScript, no build step.
+// TAKweb Server web interface – plain JavaScript, no build step.
 
 const $ = sel => document.querySelector(sel);
 const app = $('#app');
@@ -58,8 +58,8 @@ async function route() {
   clearInterval(timer);
   let st;
   try { st = await api('GET', 'state'); } catch (e) { app.innerHTML = `<p class="err center">Server not reachable: ${esc(e.message)}</p>`; return; }
-  $('#srvName').textContent = st.serverName || 'WebTAK Server';
-  document.title = st.serverName || 'WebTAK Server';
+  $('#srvName').textContent = st.serverName || 'TAKweb Server';
+  document.title = st.serverName || 'TAKweb Server';
   if (!st.setupDone) { $('#top').hidden = true; return pageSetup(st); }
   if (!st.user) { $('#top').hidden = true; me = null; return pageLogin(); }
   me = st;
@@ -81,11 +81,11 @@ $('#logoutBtn').onclick = async () => { await api('POST', 'logout').catch(() => 
 function pageSetup(st) {
   const ips = (st.ips || []).join(', ') || 'none found';
   app.innerHTML = `<div class="narrow card">
-    <h1>Welcome to WebTAK Server</h1>
+    <h1>Welcome to TAKweb Server</h1>
     <p class="muted">Three quick settings and your TAK server is ready.</p>
     <form id="f">
       <label>Name of this server (shown in ATAK / iTAK)</label>
-      <input type="text" name="serverName" value="${esc(st.hostname ? 'TAK ' + st.hostname : 'WebTAK Server')}" required>
+      <input type="text" name="serverName" value="${esc(st.hostname ? 'TAK ' + st.hostname : 'TAKweb Server')}" required>
       <label>Administrator user name</label>
       <input type="text" name="username" value="admin" required autocomplete="username">
       <label>Administrator password (at least 8 characters)</label>
@@ -115,7 +115,7 @@ function pageLogin() {
       <label>Password</label><input type="password" name="password" required autocomplete="current-password">
       <p><button>Log in</button> <span id="msg" class="err"></span></p>
     </form>
-    <p class="small muted">Forgot the admin password? On the server run <code>webtak-server reset-password admin</code> (stop the server first).</p></div>`;
+    <p class="small muted">Forgot the admin password? On the server run <code>takweb-server reset-password admin</code> (stop the server first).</p></div>`;
   $('#f').onsubmit = async e => {
     e.preventDefault();
     try { await api('POST', 'login', Object.fromEntries(new FormData(e.target))); route(); } catch (err) { $('#msg').textContent = err.message; }
@@ -129,7 +129,7 @@ async function pageDashboard() {
   const p = d.ports;
   const portRow = (name, port, what) => port > 0 ? `<tr><td>${name}</td><td><code>${port}</code></td><td class="muted">${what}</td></tr>` : '';
   app.innerHTML = `
-    <div class="row spread"><div><h1>${esc(d.serverName)}</h1><p class="muted">WebTAK Server ${esc(d.version)} · ${esc(d.os)} · running since ${esc(new Date(d.started).toLocaleString())}</p></div>
+    <div class="row spread"><div><h1>${esc(d.serverName)}</h1><p class="muted">TAKweb Server ${esc(d.version)} · ${esc(d.os)} · running since ${esc(new Date(d.started).toLocaleString())}</p></div>
     <a class="btn" href="#connect">+ Connect a device</a></div>
     <div class="grid">
       <div class="stat"><b>${d.clients}</b><span>devices online</span></div>
@@ -381,8 +381,8 @@ async function pageMeshtastic() {
         chat, markers and drawings reach every TAK device. TAK chat and positions go back into channels with downlink on
         (as radio <code>${esc(d.serverNode)}</code>; sent ${d.downlinkSent}, waiting ${d.downlinkPending}).</p>
         <p class="small muted">Radio settings: MQTT on, address <code>&lt;server&gt;:${d.port > 0 ? d.port : 8883}</code>, TLS on, encryption on,
-        root topic <code>opentakserver</code>, the channel with uplink (and downlink) on. WebTAK's "Set up a radio" does all of it.</p>
-        <p>${chans.map(c => `<span class="chip">${esc(c.name)}${c.downlink ? ' ⇅' : ' ↑'}</span>`).join(' ') || '<span class="err">No channel yet – add one in WebTAK (Meshtastic) or over the OTS API. Without the key nothing can be read.</span>'}</p></div>
+        root topic <code>opentakserver</code>, the channel with uplink (and downlink) on. TAKweb's "Set up a radio" does all of it.</p>
+        <p>${chans.map(c => `<span class="chip">${esc(c.name)}${c.downlink ? ' ⇅' : ' ↑'}</span>`).join(' ') || '<span class="err">No channel yet – add one in TAKweb (Meshtastic) or over the OTS API. Without the key nothing can be read.</span>'}</p></div>
       <div class="card table-wrap"><h2>Gateways (${gws.length})</h2><table>
       <tr><th>Radio</th><th>Channel</th><th>Packets</th><th>User</th><th>Last</th></tr>
       ${gws.map(g => `<tr><td><span class="dot ${fresh(g.last) ? 'ok' : ''}"></span>${name(g.gateway)}</td><td>${esc(g.channel)}</td><td>${g.packets}</td>
@@ -440,7 +440,7 @@ async function pageMap() {
 async function pageFederation() {
   const [f, groups, bridges] = await Promise.all([api('GET', 'federation'), api('GET', 'groups'), api('GET', 'bridges')]);
   app.innerHTML = `<h1>Federation</h1>
-    <p class="muted">Link this server with other WebTAK Servers. Devices on all linked servers see each other – positions, markers, chat and data packages, in both directions.</p>
+    <p class="muted">Link this server with other TAKweb Servers. Devices on all linked servers see each other – positions, markers, chat and data packages, in both directions.</p>
     ${f.enabled ? '' : '<p class="hint">Incoming federation connections are switched off under Settings.</p>'}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
       <div class="card"><h2>1 · Invite another server</h2>
@@ -471,7 +471,7 @@ async function pageFederation() {
         <td><button class="small danger" data-inv="${esc(i.token)}">Cancel</button></td></tr>`).join('')}</table></div>` : ''}
     <div class="card table-wrap"><h2>OpenTAKServer and other TAK servers</h2>
       <p class="small">OpenTAKServer has no server federation – this server connects to it like a device instead (a "bridge") and relays in both
-      directions: everyone on the OTS sees the devices here and on all linked WebTAK Servers, and the other way round. Works with OpenTAKServer,
+      directions: everyone on the OTS sees the devices here and on all linked TAKweb Servers, and the other way round. Works with OpenTAKServer,
       TAK Server and FreeTAKServer.</p>
       <table><tr><th>TAK server</th><th>Status</th><th>Video</th><th>Traffic</th><th></th></tr>
       ${bridges.map(b => `<tr data-bid="${esc(b.id)}"><td><b>${esc(b.name)}</b><div class="small muted">${esc(b.host)}:${b.streamPort} ${b.tls ? 'SSL' : 'TCP'} · user ${esc(b.username || '–')}</div>
@@ -484,7 +484,7 @@ async function pageFederation() {
         || '<tr><td colspan="5" class="muted">No TAK server connected.</td></tr>'}</table>
       <details style="margin-top:12px"><summary><b>+ Connect an OpenTAKServer / TAK server</b></summary>
       <form id="bf">
-        <p class="small">1. On the OTS create a user for this bridge (e.g. <code>webtak-bridge</code>) and put it into the groups that should be shared.<br>
+        <p class="small">1. On the OTS create a user for this bridge (e.g. <code>takweb-bridge</code>) and put it into the groups that should be shared.<br>
         2. Enter its address and login here. The certificate is requested automatically (like ATAK's QR setup).</p>
         <div class="row"><div style="flex:2;min-width:200px"><label>Address of the TAK server</label><input type="text" name="host" required placeholder="ots.example.com or 192.168.1.20"></div>
         <div style="flex:1;min-width:140px"><label>Name (optional)</label><input type="text" name="name" placeholder="e.g. OTS Unit A"></div></div>
@@ -686,7 +686,7 @@ async function pageSettings() {
       <label class="check"><input type="checkbox" name="videoEnabled" ${s.videoEnabled ? 'checked' : ''}> Run the video server (MediaMTX – RTSP 8554, RTMP 1935, SRT 8890, HLS 8888, WebRTC 8889)</label>
       <label class="check"><input type="checkbox" name="videoReadAuth" ${s.videoReadAuth ? 'checked' : ''}> Watching needs a login (sending always does). Leave off if ATAK should play streams without a password.</label>
       <label class="check"><input type="checkbox" name="videoFedShare" ${s.videoFedShare ? 'checked' : ''}> Exchange video with federated servers</label>
-      <label>MediaMTX program (optional – empty = automatic: next to webtak-server, or downloaded on first start)</label>
+      <label>MediaMTX program (optional – empty = automatic: next to takweb-server, or downloaded on first start)</label>
       <input type="text" name="mediamtxPath" value="${esc(s.mediamtxPath)}" placeholder="automatic">
     </div>
     <div class="card"><h2>Meshtastic radios (MQTT)</h2>

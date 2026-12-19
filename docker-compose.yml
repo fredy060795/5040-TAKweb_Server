@@ -1,7 +1,7 @@
 # Set PUBLIC address under Settings in the web interface after the first start
 # (inside Docker the server cannot see the host's IP address).
 services:
-  webtak-server:
+  takweb-server:
     build: .
     restart: unless-stopped
     ports:
@@ -20,6 +20,6 @@ services:
       - "8189:8189/udp" # WebRTC media
       - "8000-8001:8000-8001/udp" # RTSP over UDP
     volumes:
-      - webtak-data:/data
+      - takweb-data:/data
 volumes:
-  webtak-data:
+  takweb-data:

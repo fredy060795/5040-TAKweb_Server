@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-// The bridge talks to the other server like ATAK does. WebTAK Server offers the same interfaces as
+// The bridge talks to the other server like ATAK does. TAKweb Server offers the same interfaces as
 // OpenTAKServer (enrollment, SSL streaming, /Marti/vcm, /api/login, /api/mediamtx/stream/*), so a second
-// WebTAK Server stands in for OTS here.
+// TAKweb Server stands in for OTS here.
 func TestBridgeToTAKServer(t *testing.T) {
 	ots := startServer(t, "Alpha")
 	wts := startServer(t, "Bravo")
@@ -28,10 +28,10 @@ func TestBridgeToTAKServer(t *testing.T) {
 	co := dialTCP(t, ots.ports.TCP)
 	cw := dialTCP(t, wts.ports.TCP)
 	co.send(sa("uid-ots", "OTS-USER"))
-	co.waitFor("bridge announces itself on the other server", func(e *Event) bool { return e.Callsign() == "Bravo (WebTAK)" })
-	cw.waitFor("OTS device at WebTAK", uidIs("uid-ots"))
+	co.waitFor("bridge announces itself on the other server", func(e *Event) bool { return e.Callsign() == "Bravo (TAKweb)" })
+	cw.waitFor("OTS device at TAKweb", uidIs("uid-ots"))
 	cw.send(sa("uid-wts", "WTS-USER"))
-	co.waitFor("WebTAK device at OTS", uidIs("uid-wts"))
+	co.waitFor("TAKweb device at OTS", uidIs("uid-wts"))
 	time.Sleep(500 * time.Millisecond)
 	if n := cw.count(uidIs("uid-wts")); n != 0 {
 		t.Fatalf("own event came back %d times", n)
@@ -57,17 +57,17 @@ func TestBridgeVideo(t *testing.T) {
 	}
 	publish(t, fmt.Sprintf("rtsp://bridge:bridge-pass@127.0.0.1:%d/cam-ots", ots.ports.RTSP))
 	publish(t, fmt.Sprintf("rtsp://cam:cam-pass-1@127.0.0.1:%d/cam-wts", wts.ports.RTSP))
-	// OTS video shown on WebTAK Server (pulled with the bridge user)
+	// OTS video shown on TAKweb Server (pulled with the bridge user)
 	waitUntil(t, "OTS video listed", 30*time.Second, func() bool { return hasFeed(wts, "ots-alpha/cam-ots", false) })
 	time.Sleep(time.Second)
 	if c := probe(fmt.Sprintf("rtsp://127.0.0.1:%d/ots-alpha/cam-ots", wts.ports.RTSP)); c != "h264" {
-		t.Fatalf("OTS video on WebTAK: %q", c)
+		t.Fatalf("OTS video on TAKweb: %q", c)
 	}
-	// WebTAK video registered on OTS through /api/mediamtx/stream/add, OTS pulls it from us
-	waitUntil(t, "WebTAK video registered on OTS", 30*time.Second, func() bool { return hasFeed(ots, "wts-bravo/cam-wts", false) })
+	// TAKweb video registered on OTS through /api/mediamtx/stream/add, OTS pulls it from us
+	waitUntil(t, "TAKweb video registered on OTS", 30*time.Second, func() bool { return hasFeed(ots, "wts-bravo/cam-wts", false) })
 	time.Sleep(time.Second)
 	if c := probe(fmt.Sprintf("rtsp://127.0.0.1:%d/wts-bravo/cam-wts", ots.ports.RTSP)); c != "h264" {
-		t.Fatalf("WebTAK video on OTS: %q", c)
+		t.Fatalf("TAKweb video on OTS: %q", c)
 	}
 	// our own stream registered on OTS must not come back as an OTS stream
 	time.Sleep(2 * time.Second)

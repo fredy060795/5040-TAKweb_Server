@@ -173,7 +173,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	case route == "ca.pem" && m == "GET":
 		w.Header().Set("Content-Type", "application/x-pem-file")
-		w.Header().Set("Content-Disposition", `attachment; filename="webtak-server-ca.pem"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="takweb-server-ca.pem"`)
 		w.Write(s.pki.CAPEM())
 		return
 	}
@@ -279,7 +279,7 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		defer file.Close()
-		pk, err := s.packages.Save(file, Package{Name: hdr.Filename, User: id.User, CreatorUID: "WebTAK-Server-" + cfg.ServerUID}, "")
+		pk, err := s.packages.Save(file, Package{Name: hdr.Filename, User: id.User, CreatorUID: "TAKweb-Server-" + cfg.ServerUID}, "")
 		if err != nil {
 			jsonErr(w, 400, err.Error())
 			return

@@ -405,7 +405,7 @@ func TestFederationBothDirectionsAndFiles(t *testing.T) {
 	cb.waitFor("A1 at server B", uidIs("uid-a1"))
 	ca.send(sa("uid-a1", "A1"))
 	_, raw := cb.waitFor("A1 live at server B", uidIs("uid-a1"))
-	if !strings.Contains(string(raw), "WebTAK-Server-"+a.store.Config().ServerUID) {
+	if !strings.Contains(string(raw), "TAKweb-Server-"+a.store.Config().ServerUID) {
 		t.Fatal("flow tag missing")
 	}
 
